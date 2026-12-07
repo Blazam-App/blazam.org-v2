@@ -1,9 +1,9 @@
 ﻿using Microsoft.AspNetCore.Components.Forms;
-using SixLabors.ImageSharp;
-using SixLabors.ImageSharp.Processing;
+using NetVips;
 using System.Net;
 using System.Runtime.InteropServices;
 using System.Security;
+using static MudBlazor.FilterOperator;
 namespace blazam.org.Shared
 {
     public static class Helpers
@@ -45,35 +45,27 @@ namespace blazam.org.Shared
             }
         }
         /// <summary>
-        /// Resizes a raw byte array, assumed to be an image, to the maximum dimension provided
+        /// Resizes a raw byte array, assumed to be an image, to a specified maximum dimension, optionally cropping to a square.
         /// </summary>
-        /// <param name="rawImage"></param>
-        /// <param name="maxDimension"></param>
-        /// <param name="cropToSquare"></param>
-        /// <returns></returns>
+        /// <param name="rawImage">The byte array containing the image data.</param>
+        /// <param name="maxDimension">The maximum dimension (width or height) for the resized image.</param>
+        /// <param name="cropToSquare">If true, the image is cropped to a square before resizing. Defaults to false.</param>
+        /// <returns>A byte array of the resized image in PNG format, or an empty byte array if the input is null.</returns>
         public static byte[] ResizeRawImage(this byte[] rawImage, int maxDimension, bool cropToSquare = false)
         {
-            using (var image = Image.Load(rawImage))
+            if (rawImage == null || rawImage.Length == 0)
             {
-                if (image.Height > image.Width)
-                {
-                    if (cropToSquare)
-                        image.Mutate(x => x.Crop(image.Width, image.Width));
-                    image.Mutate(x => x.Resize(0, maxDimension));
-
-                }
-                else
-                {
-                    if (cropToSquare)
-                        image.Mutate(x => x.Crop(image.Height, image.Height));
-                    image.Mutate(x => x.Resize(maxDimension, 0));
-                }
-                using (var ms = new MemoryStream())
-                {
-                    image.SaveAsPng(ms);
-                    return ms.ToArray();
-                }
+                return Array.Empty<byte>();
             }
+
+            using var resized = Image.ThumbnailBuffer(
+                rawImage,
+                maxDimension,
+                height: maxDimension,
+                crop: cropToSquare ? Enums.Interesting.Centre : Enums.Interesting.None
+            );
+
+            return resized.WriteToBuffer(".png");
         }
         public static async Task<byte[]?> ToByteArrayAsync(this IBrowserFile file, int maxReadBytes = 5000000)
         {

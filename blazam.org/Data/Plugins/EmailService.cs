@@ -1,4 +1,5 @@
 using System.Text;
+using MailKit;
 using MimeKit;
 
 namespace blazam.org.Data.Plugins
@@ -67,7 +68,7 @@ namespace blazam.org.Data.Plugins
                     await client.AuthenticateAsync(_smtpUsername, _smtpPassword);
                 }
 
-                await client.SendAsync(message);
+                await client.SendAsync(new SendRequest(message));
                 await client.DisconnectAsync(true);
             }
             catch (Exception ex)
